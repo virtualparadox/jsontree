@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How to open a large JSON file</title>
+    <meta
+      name="description"
+      content="What actually breaks when you open a 200 MB JSON file, why most viewers freeze, and the options that work: browser, terminal, or splitting the file."
+    />
+    <link rel="canonical" href="%ORIGIN%/large-json-files/" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="How to open a large JSON file" />
+    <meta
+      property="og:description"
+      content="What actually breaks when you open a 200 MB JSON file, and the options that work."
+    />
+    <meta property="og:url" content="%ORIGIN%/large-json-files/" />
+    <meta property="og:image" content="%OGIMAGE%" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="/src/pages.css" />
+  </head>
+  <body>
+    %TOP%
+    <main>
+      <h1>How to open a large JSON file</h1>
+      <p class="standfirst">
+        Your editor is spinning, the online formatter you found gave up, and you just want to see
+        what is in the file. Here is what is actually going wrong and what to do about it.
+      </p>
+
+      <h2>Why the usual tools stall</h2>
+
+      <p>
+        Most of them are doing one of three things wrong, and it helps to know which one you have
+        hit, because the fix is different each time.
+      </p>
+
+      <h3>They render every line</h3>
+
+      <p>
+        A 200 MB file is a few million lines. Put a DOM node on screen for each one and the browser
+        is finished before you have scrolled anywhere. The fix is a virtual list: only build the
+        forty or so rows that are actually visible, and swap them as you scroll. Any viewer that
+        handles big files does this. Any viewer that does not will lock up somewhere around ten
+        thousand rows.
+      </p>
+
+      <h3>They parse on the UI thread</h3>
+
+      <p>
+        <code>JSON.parse</code> is one call that runs to completion. There is no yielding in the
+        middle of it. If it runs on the main thread, the tab is frozen for as long as it takes, and
+        the browser eventually offers to kill the page. Moving the parse into a Web Worker does not
+        make it faster, but it does keep the interface alive, and it means you can show progress and
+        offer a cancel button.
+      </p>
+
+      <h3>They upload the file</h3>
+
+      <p>
+        Plenty of "online JSON viewers" post your file to a server. For a 200 MB file that is slow.
+        For a 200 MB file with customer data in it, that is a problem you now have to explain to
+        somebody. Check before you paste. A tool that works locally will keep working with your
+        network unplugged, which is an easy thing to test.
+      </p>
+
+      <h2>What size are we talking about</h2>
+
+      <p>
+        There is a hard ceiling in the browser and it is lower than most people expect. Each
+        JavaScript engine caps the length of a single string, and reading a file into a tab means
+        putting it in one:
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Engine</th>
+            <th>Mostly ASCII file</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Chrome</td>
+            <td class="num">~512 MB</td>
+          </tr>
+          <tr>
+            <td>Firefox</td>
+            <td class="num">~1 GB</td>
+          </tr>
+          <tr>
+            <td>Safari</td>
+            <td class="num">~1 GB</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p>
+        The exact numbers, and how to check them on your own machine, are on
+        <a href="/browser-json-size-limit/">the page about the browser size limit</a>. The short
+        version: under half a gigabyte, a browser is fine. Over it, Chrome will not do it at all and
+        you need a different plan.
+      </p>
+
+      <h2>The options</h2>
+
+      <h3>Open it in a browser tool</h3>
+
+      <p>
+        Good for reading and for finding one value in a structure you do not know. You get search,
+        collapsing, and a path you can copy. No install, and if the tool is honest about running
+        locally, no upload.
+      </p>
+
+      <p>
+        This is what <a href="/">jsontree.app</a> does. It parses in a worker, shows real byte
+        progress while it reads, and only ever renders the rows on screen. A 450 MB file with 26
+        million nodes opens in about five seconds.
+      </p>
+
+      <h3>Use jq</h3>
+
+      <p>
+        If you know what you are looking for, <code>jq</code> is better than any viewer. It streams,
+        it has no size limit worth worrying about, and it composes with everything else in a shell.
+      </p>
+
+      <pre><code># what keys does the first record have?
+jq '.records[0] | keys' big.json
+
+# pull one field out of a big array
+jq -r '.records[].sampleId' big.json | head
+
+# turn one huge array into newline delimited JSON
+jq -c '.[]' big.json &gt; big.ndjson
+</code></pre>
+
+      <p>
+        The catch is that <code>jq</code> answers questions. It is not much help when you do not yet
+        know the question, which is most of the time when someone hands you an unfamiliar file.
+      </p>
+
+      <h3>Use jless</h3>
+
+      <p>
+        <code>jless</code> browses JSON in the terminal the way <code>less</code> browses text. It
+        indexes the bytes instead of building an object graph, so it handles files far past anything
+        a browser will take. If you live in a terminal, install it.
+      </p>
+
+      <h3>Split it</h3>
+
+      <p>
+        If the file is one enormous array, it is usually easier to cut it up than to open it whole.
+        Convert to NDJSON and split by lines:
+      </p>
+
+      <pre><code>jq -c '.[]' big.json &gt; big.ndjson
+split -l 100000 big.ndjson part-
+</code></pre>
+
+      <p>
+        Each piece opens instantly anywhere. NDJSON is also nicer to work with in general, since you
+        can read it line by line without holding the whole thing.
+        <a href="/ndjson/">More on NDJSON here.</a>
+      </p>
+
+      <h2>A shortcut worth knowing</h2>
+
+      <p>
+        If you are hitting the ceiling in Chrome, try Firefox or Safari before you do anything else.
+        Same file, same page, twice the room. It takes ten seconds to find out and it beats every
+        other option on this page when it works.
+      </p>
+
+      <h2>Try it</h2>
+      <p>
+        Drop a file on jsontree.app and it opens as a tree you can collapse and search. Nothing is
+        uploaded, so it is fine for production data.
+      </p>
+      <a class="cta" href="/">Open a file</a>
+    </main>
+    %FOOT%
+  </body>
+</html>

@@ -1,0 +1,15 @@
+# Cloudflare Pages / Netlify style headers.
+# The app makes no network calls after load, so the CSP can be strict.
+#
+# Strict enough that turning on an ad network in src/ads.ts will silently do
+# nothing until its host is named here too. The hosts each network needs are
+# listed in the comment at the top of that file.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+  Cross-Origin-Opener-Policy: same-origin
+  Permissions-Policy: geolocation=(), camera=(), microphone=(), interest-cohort=()
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

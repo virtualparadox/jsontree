@@ -1,0 +1,6 @@
+dist
+.test-build
+test-results
+playwright-report
+.wrangler
+package-lock.json

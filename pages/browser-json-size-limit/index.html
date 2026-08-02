@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How big a JSON file can a browser actually open?</title>
+    <meta
+      name="description"
+      content="Measured in Chrome, Firefox and Safari: the longest string each engine will hold, and what that means for opening a large JSON file in a browser tab."
+    />
+    <link rel="canonical" href="%ORIGIN%/browser-json-size-limit/" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="How big a JSON file can a browser actually open?" />
+    <meta
+      property="og:description"
+      content="Measured in Chrome, Firefox and Safari: the longest string each engine will hold, and what it means in practice."
+    />
+    <meta property="og:url" content="%ORIGIN%/browser-json-size-limit/" />
+    <meta property="og:image" content="%OGIMAGE%" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="/src/pages.css" />
+  </head>
+  <body>
+    %TOP%
+    <main>
+      <h1>How big a JSON file can a browser actually open?</h1>
+      <p class="standfirst">
+        Short answer: about 512 MB in Chrome, about 1 GB in Firefox and Safari. Here is where those
+        numbers come from and how to check them yourself.
+      </p>
+
+      <p>
+        Every JavaScript engine caps how long a single string can be. That cap is the real ceiling
+        for anything that reads a file into a tab, because the usual first step is to decode the
+        bytes into one string and hand it to <code>JSON.parse</code>. Go past the cap and you get a
+        <code>RangeError</code>, no matter how much memory the machine has.
+      </p>
+
+      <p>The caps are not the same across engines. I measured them:</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Engine</th>
+            <th>Longest string</th>
+            <th>Mostly ASCII file</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Chromium (V8)</td>
+            <td class="num">536,870,888</td>
+            <td class="num">~512 MB</td>
+          </tr>
+          <tr>
+            <td>Firefox (SpiderMonkey)</td>
+            <td class="num">1,073,741,822</td>
+            <td class="num">~1 GB</td>
+          </tr>
+          <tr>
+            <td>Safari (JavaScriptCore)</td>
+            <td class="num">at least 1,073,741,824</td>
+            <td class="num">~1 GB</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p>
+        Those are 2<sup>29</sup>&nbsp;&minus;&nbsp;24 and 2<sup>30</sup>&nbsp;&minus;&nbsp;2. In
+        Safari the exact figure sits somewhere between 2<sup>30</sup> and 2<sup>31</sup>; I only
+        confirmed that 2<sup>30</sup> works and 2<sup>31</sup> does not.
+      </p>
+
+      <div class="figure">
+        <b>536,870,888</b>
+        <span>characters, the most Chrome will put in one string</span>
+      </div>
+
+      <h2>Check it yourself</h2>
+
+      <p>Paste this in a console. It costs nothing when it fails, since the length check happens before anything is allocated.</p>
+
+      <pre><code>const fits = (n) =&gt; { try { return "a".repeat(n).length === n } catch { return false } }
+
+fits(2 ** 29 - 24)  // Chrome: true
+fits(2 ** 29 - 23)  // Chrome: false, RangeError: Invalid string length
+fits(2 ** 30 - 2)   // Firefox: true
+</code></pre>
+
+      <p>
+        Binary search from a size you know fails and you will land on the exact number for whatever
+        you are running.
+      </p>
+
+      <h2>Bytes are not characters</h2>
+
+      <p>
+        The cap counts characters, not bytes. A UTF-8 file decodes to at most as many characters as
+        it has bytes, and usually fewer. So a 1 GB file made mostly of CJK text or emoji can fit in
+        Chrome, while a 600 MB file of plain ASCII will not. Configuration and log data is nearly
+        always ASCII, which is why the practical Chrome ceiling lands around 512 MB.
+      </p>
+
+      <p>
+        A byte order mark does not help either way. It gets stripped during decoding, so it is worth
+        three bytes and nothing else.
+      </p>
+
+      <h2>The second ceiling nobody mentions</h2>
+
+      <p>
+        Holding the text is only half of it. <code>JSON.parse</code> then builds an object graph, and
+        that graph is bigger than the text it came from. Small objects with short keys are the worst
+        case, because every one of them carries the overhead of a JavaScript object.
+      </p>
+
+      <p>
+        In practice this is less of a problem than it sounds, at least up to the string limit. I
+        loaded a 450 MB document with 26 million nodes into a tab and watched it:
+      </p>
+
+      <pre><code>read     186 ms
+parse   1,933 ms
+index     663 ms
+search over the whole document   1.4 s
+expand all, 3.2 million rows     0.5 s
+</code></pre>
+
+      <p>
+        Nothing there is close to failing. The wall is the string, and it arrives before memory or
+        speed becomes the problem.
+      </p>
+
+      <h2>What to do when your file is bigger</h2>
+
+      <p>
+        You have three options, and the first one is often enough.
+      </p>
+
+      <ul>
+        <li>
+          <strong>Open it in Firefox or Safari.</strong> Same file, same page, twice the headroom.
+          This is not a joke answer. If you are 600 MB into a 512 MB limit, switching browsers is
+          faster than anything else on this list.
+        </li>
+        <li>
+          <strong>Split it.</strong> If the document is one big array, <code>jq -c '.[]'</code> turns
+          it into newline delimited JSON, which you can cut with <code>split</code> and open in
+          pieces. NDJSON also streams, so tools can read it a line at a time.
+        </li>
+        <li>
+          <strong>Use a terminal tool.</strong> <code>jq</code> for querying,
+          <code>jless</code> for browsing. They index the bytes instead of building an object graph,
+          so they are not bound by any of this. The tradeoff is that you are back in a terminal.
+        </li>
+      </ul>
+
+      <h2>Why not fix it in the browser?</h2>
+
+      <p>
+        You can, but not cheaply. The fix is to stop holding the document as text at all: keep the
+        raw bytes in an <code>ArrayBuffer</code>, scan them once, and record a byte offset, a length
+        and a type per node in typed arrays. Values get decoded only when something needs to display
+        them. That is roughly how <code>jless</code> works, and it would handle multiple gigabytes.
+      </p>
+
+      <p>
+        The cost is that you give up <code>JSON.parse</code>, which is native code and much faster
+        than anything you can write in JavaScript. For the 99% of files that fit comfortably today,
+        you would be trading speed for a ceiling most people never reach. That is a different
+        product, not a patch.
+      </p>
+
+      <h2>Try it</h2>
+      <p>
+        jsontree.app opens JSON, YAML and XML as a collapsible tree, up to whatever your browser
+        allows. If your file is too big it says so straight away, with the character count, instead
+        of failing after a minute of reading.
+      </p>
+      <a class="cta" href="/">Open a file</a>
+    </main>
+    %FOOT%
+  </body>
+</html>

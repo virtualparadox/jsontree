@@ -1,0 +1,509 @@
+<!doctype html>
+<!-- No data-theme here on purpose: with nothing set the CSS follows the OS,
+     so a dark-mode user never gets a white flash before main.ts runs. main.ts
+     only stamps data-theme once someone has picked a theme explicitly. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Everything in %…% is substituted per BRAND at build time by the plugin
+         in vite.config.ts, so each domain ships its own metadata rather than
+         one domain's patched up by JavaScript that a crawler may not run. -->
+    <title>%TITLE%</title>
+    <meta name="description" content="%DESCRIPTION%" />
+    <link rel="canonical" href="%ORIGIN%/" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- Which build this is, from git describe. Also at /version.json, which
+         is the one to curl when the question is what is actually live. -->
+    <meta name="version" content="%VERSION%" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+
+    <!-- How the link looks when someone drops it in Slack, which is one of the
+         two ways anyone arrives here. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="%HOST%" />
+    <meta property="og:title" content="%TITLE%" />
+    <meta property="og:description" content="%DESCRIPTION%" />
+    <meta property="og:url" content="%ORIGIN%/" />
+    <meta property="og:image" content="%OGIMAGE%" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <script type="application/ld+json">
+      %JSONLD%
+    </script>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <div class="app" id="app">
+      <!-- ------------------------------------------------------------ top -->
+      <header class="topbar">
+        <a class="mark" href="/" aria-label="Home">
+          <b id="brandName">%BRANDNAME%</b><span class="dot" aria-hidden="true"></span><i>app</i>
+        </a>
+
+        <!-- The page's only h1, and the one place the three format names are
+             visible rather than hidden inside the empty card. Small on purpose:
+             a heading has to be the heading, it does not have to be loud. -->
+        <h1 class="tagline">%TAGLINE%</h1>
+
+        <!-- The promise sits beside the wordmark, not in the far corner: it is
+             the second thing read, and it is the reason someone is willing to
+             drop production data onto a page they found in a search result. -->
+        <!-- Still literally true with sharing in the app: a share link is not
+             an upload, it is a thing you copy out on purpose, and the fragment
+             it travels in never reaches a server. The exception is spelled out
+             on hover and in full on the page this links to, which is where
+             there is room to be precise about it. -->
+        <p class="privacy">
+          <span class="lock" aria-hidden="true">▪</span>
+          <a
+            class="promise"
+            href="/privacy/"
+            target="_blank"
+            rel="noopener"
+            data-tip="Nothing leaves this browser on its own. A view you choose to share travels in the link's fragment, which browsers never send to a server."
+            >Your file stays in this browser. Nothing is uploaded, nothing is stored.</a
+          >
+        </p>
+
+        <span class="flex"></span>
+
+        <!-- Colour emoji, not SVG: the system emoji font is already loaded, so
+             this costs no request. They do not follow the palette, which is the
+             point: these two are the only spots of colour in the chrome. -->
+        <a
+          class="ghost coffee"
+          id="coffee"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          hidden
+        >
+          <span class="emo" aria-hidden="true">&#x2615;&#xFE0F;</span>
+          Buy me a coffee
+        </a>
+        <button class="ghost accent" id="themeBtn" data-next="dark" aria-label="Toggle theme">
+          <span class="emo emo-sun" aria-hidden="true">&#x2600;&#xFE0F;</span>
+          <span class="emo emo-moon" aria-hidden="true">&#x1F319;</span>
+          <span id="themeLabel">Dark</span>
+        </button>
+      </header>
+
+      <!-- -------------------------------------------------------- toolbar -->
+      <div class="toolbar">
+        <div class="search">
+          <span class="mag" aria-hidden="true">⌕</span>
+          <input
+            id="q"
+            type="search"
+            placeholder="Search keys and values&nbsp;&nbsp;/"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Search"
+          />
+          <!-- Scope and mode live in the field, the way an editor does it, so
+               the toolbar does not grow. K and V are independent: turning one
+               off gives "only the other", and the last one on cannot be
+               turned off, which covers keys / values / both with two buttons.
+
+               No title attributes anywhere in here. A native tooltip is slow to
+               appear, cannot be styled, and on these 20px buttons it was the
+               only explanation of the best thing the search does. main.ts draws
+               its own from data-tip, and the ? beside the field says it all
+               properly for anyone who wants more than a label. -->
+          <span class="tools">
+            <span class="opts" role="group" aria-label="Search options">
+              <button
+                class="opt"
+                id="optKey"
+                aria-pressed="true"
+                aria-label="Match key names"
+                data-tip="Match key names"
+              >
+                K
+              </button>
+              <button
+                class="opt"
+                id="optVal"
+                aria-pressed="true"
+                aria-label="Match values"
+                data-tip="Match values"
+              >
+                V
+              </button>
+              <button
+                class="opt"
+                id="optRe"
+                aria-pressed="false"
+                aria-label="Regular expression"
+                data-tip="Read the term as a regular expression"
+              >
+                .*
+              </button>
+              <button
+                class="opt"
+                id="optCase"
+                aria-pressed="false"
+                aria-label="Case sensitive"
+                data-tip="Case sensitive"
+              >
+                Aa
+              </button>
+              <!-- set apart: the four above decide what counts as a match,
+                   this one decides what the tree does with them -->
+              <span class="optSplit" aria-hidden="true"></span>
+              <button
+                class="opt wide"
+                id="filterBtn"
+                aria-pressed="false"
+                aria-label="Show only matching rows"
+                data-tip="Hide every row that is not a match"
+              >
+                ≡
+              </button>
+            </span>
+            <span class="hitcount" id="hitcount"></span>
+            <span class="nav">
+              <button
+                id="prevHit"
+                data-tip="Previous match &middot; Shift+Enter"
+                aria-label="Previous match"
+              >
+                ↑
+              </button>
+              <button id="nextHit" data-tip="Next match &middot; Enter" aria-label="Next match">
+                ↓
+              </button>
+            </span>
+          </span>
+        </div>
+
+        <!-- The five buttons above are the most capable thing on this page and
+             the least legible. This is their manual, and it is a click rather
+             than a hover: what it has to say does not fit in a tooltip, and
+             nobody hovers a button whose meaning they cannot guess. -->
+        <button
+          class="ghost qm"
+          id="helpBtn"
+          aria-expanded="false"
+          aria-controls="helpPop"
+          aria-label="How search works"
+          data-tip="How search works"
+        >
+          ?
+        </button>
+
+        <span class="flex"></span>
+
+        <div class="stepper" role="group" aria-label="Font size">
+          <span class="stepLabel">FONT</span>
+          <button id="fontDown" aria-label="Decrease font size">−</button>
+          <output id="fontVal" for="fontDown fontUp">13</output>
+          <button id="fontUp" aria-label="Increase font size">+</button>
+        </div>
+        <div class="stepper" role="group" aria-label="Indent width">
+          <span class="stepLabel">INDENT</span>
+          <button id="indDown" aria-label="Decrease indent">−</button>
+          <output id="indVal" for="indDown indUp">16</output>
+          <button id="indUp" aria-label="Increase indent">+</button>
+        </div>
+
+        <button class="ghost" id="collapseBtn">Collapse all</button>
+        <button class="ghost" id="expandBtn">Expand all</button>
+        <!-- The one outward-facing thing on the page, so it carries the accent
+             rather than sitting in the status bar reading as a utility. Short
+             label: the dialog it opens is titled in full, and the toolbar has
+             four other controls competing for the same row. -->
+        <button
+          class="ghost share"
+          id="shareBtn"
+          data-tip="Share what is on screen as a link"
+          disabled
+        >
+          Share
+        </button>
+        <button class="ghost" id="resetBtn" disabled>Reset</button>
+        <!-- Last in the row because the panel it controls is the next thing to
+             the right. The chevron points the way the panel will move. -->
+        <button class="ghost chev" id="railBtn" aria-controls="rail" aria-expanded="true"></button>
+      </div>
+
+      <!-- ----------------------------------------------------------- body -->
+      <div class="body">
+        <div class="treecol">
+          <!-- Sticky ancestor stack. Filled by main.ts on scroll with one .anc
+               per parent of the topmost visible row; empty the rest of the
+               time, and :empty hides it. Outside .scroll on purpose: the
+               virtual list keeps owning everything inside it. -->
+          <div class="ancestors" id="ancestors" aria-hidden="true"></div>
+
+          <div class="scroll" id="scroll" tabindex="0" role="tree" aria-label="Data tree">
+            <div class="canvas" id="canvas">
+              <div class="rows" id="rows"></div>
+            </div>
+          </div>
+
+          <!-- shown until a document is loaded; drop / paste / browse all work -->
+          <section class="empty" id="empty">
+            <div class="emptyCard">
+              <!-- h2, not h1: the page is already titled in the header, and
+                   this card disappears the moment a document is open -->
+              <h2>Drop a <em>large</em> file here.</h2>
+              <p class="lede">
+                JSON, YAML or XML. The format is detected for you.<br />
+                Everything runs on your machine. The file never leaves your browser.
+              </p>
+              <div class="cta">
+                <button class="btn" id="browseBtn">Choose file</button>
+                <button class="btn sec" id="pasteBtn">Paste</button>
+                <button class="btn sec" id="demoBtn">Demo: 40,000 records</button>
+              </div>
+              <p class="hint">or drag a file anywhere on this page, or just press Ctrl+V</p>
+
+              <!-- "Large" is a promise, and this is the promise in numbers.
+                   Anyone arriving with a file too big for the last tool they
+                   tried wants exactly this figure, and wants it before they
+                   spend two minutes finding out. The limit belongs to the
+                   engine rather than to us, so all three are listed and
+                   main.ts marks the one you are reading this in. -->
+              <div class="limits">
+                <span class="limLabel">Biggest file that fits</span>
+                <span class="limRow">
+                  <span class="lim" data-engine="chromium"><b>Chrome</b><i>~512 MB</i></span>
+                  <span class="lim" data-engine="firefox"><b>Firefox</b><i>~1 GB</i></span>
+                  <span class="lim" data-engine="webkit"><b>Safari</b><i>~1 GB</i></span>
+                  <a class="why" href="/browser-json-size-limit/">Why?</a>
+                </span>
+              </div>
+
+              <!-- The written pages. This card is the only screen with room for
+                   them, and the right moment: it is showing precisely when
+                   nobody is working. It disappears with the card. -->
+              <nav class="cardLinks">%CARDLINKS%</nav>
+
+              <!-- Parse failure. #dropErr keeps its old single-line role; the
+                   two elements under it stay empty unless main.ts has a byte
+                   offset and an excerpt to put in them. -->
+              <p class="err" id="dropErr" role="alert" hidden>
+                <span id="dropErrMsg"></span>
+                <span class="errWhere" id="dropErrWhere"></span>
+              </p>
+              <pre class="errExcerpt" id="dropErrExcerpt" hidden></pre>
+            </div>
+          </section>
+
+          <div class="dropveil" id="dropveil" aria-hidden="true"><span>Drop to open</span></div>
+        </div>
+
+        <!-- right rail: inspector + the one ad slot that is out of the way.
+             The inspector scrolls; the ad slot does not, so a creative is
+             always reserved at its true size or not rendered at all. -->
+        <aside class="rail" id="rail" aria-label="Details">
+          <div class="railScroll">
+            <!-- search matches, grouped by path shape; empty unless searching -->
+            <div class="hitGroups" id="hitGroups"></div>
+
+            <div class="railHead">
+              <span id="railKind" class="tag"></span>
+              <span id="railSize" class="muted"></span>
+            </div>
+            <div class="railPath">
+              <code id="railPathText">$</code>
+              <button class="ghost sm" id="cpPath">Path</button>
+            </div>
+            <pre class="railPreview" id="railPreview" tabindex="0">Select a row in the tree.</pre>
+            <div class="railActions">
+              <button class="ghost sm" id="cpVal">Copy value</button>
+              <button class="ghost sm" id="dlNode">Save subtree</button>
+            </div>
+
+            <!-- Where the value sits, which is the other half of "what is it?".
+                 Rows that cannot apply to the selection hide themselves. -->
+            <div class="ctx" id="ctx" hidden>
+              <h3>Context</h3>
+              <!-- Every line here can be inapplicable: the root has no parent
+                   and no position, a container has no character count, and a
+                   key name in a huge document may never have been counted. A
+                   line with nothing to say hides instead of printing a dash. -->
+              <div class="ctxRow" id="ctxParentRow">
+                <span>Parent</span><code id="ctxParent"></code>
+              </div>
+              <div class="ctxRow" id="ctxPosRow">
+                <span>Position</span><span id="ctxPos"></span>
+              </div>
+              <div class="ctxRow" id="ctxDepthRow">
+                <span>Depth</span><span id="ctxDepth"></span>
+              </div>
+              <div class="ctxRow" id="ctxLenRow"><span>Length</span><span id="ctxLen"></span></div>
+              <div class="ctxRow" id="ctxUsesRow">
+                <span>Key occurs</span><span id="ctxUses"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="adSlot" data-slot="rail" aria-label="Advertisement">
+            <span class="adNote">300 × 250</span>
+          </div>
+        </aside>
+      </div>
+
+      <!-- --------------------------------------------------------- status
+           Everything that used to sit in its own bar under the header lives
+           here now: file metadata first, then the selected path.           -->
+      <footer class="statusbar">
+        <span class="metabar" id="metabar" aria-live="polite">
+          <span class="muted">No file loaded</span>
+        </span>
+        <!-- pushed to the right edge by margin-left:auto, so the live half of
+             the bar (path, row count, save) reads as its own group -->
+        <span id="statusPath" class="grow"></span>
+        <span id="statusRows" class="muted"></span>
+        <!-- Which build you are looking at, and a way to go and read it. The
+             version comes from git describe, so a release shows its tag and
+             anything else shows the tag it is past, the commit, and -dirty if
+             the tree was not clean. Same string as /version.json and as the
+             meta tag in the head; there is one source for all three. -->
+        <a
+          class="build"
+          id="buildTag"
+          href="%COMMITURL%"
+          target="_blank"
+          rel="noopener"
+          data-tip="Build %VERSION%, commit %COMMIT%. Opens the source at exactly this commit."
+          >%VERSION%</a
+        >
+        <button class="ghost sm" id="dlAll">Save as JSON</button>
+      </footer>
+
+      <!-- ---------------------------------------------------------- busy -->
+      <div class="busy" id="busy" hidden role="status" aria-live="polite">
+        <div class="busyCard">
+          <div class="busyRow"><span id="busyPhase">Reading</span><span id="busyPct">0%</span></div>
+          <div class="track"><i id="busyBar" style="width: 0%"></i></div>
+          <div class="busyNote muted" id="busyNote">…</div>
+          <div class="busySteps" id="busySteps">
+            <span data-step="read">read</span><span data-step="parse">parse</span
+            ><span data-step="index">index</span>
+          </div>
+          <button class="ghost sm" id="cancelBtn">Cancel</button>
+        </div>
+      </div>
+
+      <!-- ----------------------------------------------------------- help
+           The search manual, opened by the ? beside the field.
+
+           It lives out here rather than in the toolbar because the toolbar
+           scrolls sideways and would clip it, and it is placed by main.ts from
+           the button's own rectangle so it stays under the ? at every width.
+           Written out in full: what these five buttons do is the difference
+           between a search box and a query tool, and a tooltip cannot say it.
+      -->
+      <div class="helpPop" id="helpPop" role="dialog" aria-label="How search works" hidden>
+        <h3>How search works</h3>
+        <p class="helpLede">
+          It searches as you type. Press <kbd>/</kbd> anywhere on the page to jump into the field,
+          <kbd>Esc</kbd> to empty it again.
+        </p>
+        <dl>
+          <div>
+            <dt><span class="glyph">K</span><span class="glyph">V</span></dt>
+            <dd>
+              <b>Where to look.</b> K is key names, V is values, and both start on. Switch one off
+              and you get only the other, which is how you find the key called <code>id</code>
+              without the four thousand rows that merely mention it. One of the two always stays on.
+            </dd>
+          </div>
+          <div>
+            <dt><span class="glyph">.*</span></dt>
+            <dd>
+              <b>Regular expression.</b> The term becomes a pattern: <code>^user_\d+$</code>,
+              <code>\.(png|jpe?g)$</code>. The field turns red while the pattern is not valid, so a
+              half typed one is visibly unfinished rather than quietly matching nothing.
+            </dd>
+          </div>
+          <div>
+            <dt><span class="glyph">Aa</span></dt>
+            <dd>
+              <b>Case sensitive.</b> Off by default, so <code>userid</code> still finds
+              <code>userId</code>. Turn it on when you are looking for a constant.
+            </dd>
+          </div>
+          <div>
+            <dt><span class="glyph">&equiv;</span></dt>
+            <dd>
+              <b>Matches only.</b> Hides every row that is not a match, keeping the path down to one
+              and whatever sits inside one. On a big document this is the difference between a
+              highlighted needle and a list of needles.
+            </dd>
+          </div>
+        </dl>
+        <p class="helpFoot">
+          <kbd>Enter</kbd> for the next match, <kbd>Shift</kbd>+<kbd>Enter</kbd> for the previous.
+          The arrows beside the count do the same.
+        </p>
+      </div>
+
+      <!-- Native <dialog>: Escape, the focus trap and focus restoration come
+           from the platform instead of from us. Cancel is focused first. -->
+      <dialog class="ask" id="ask" aria-labelledby="askTitle">
+        <form method="dialog">
+          <h2 id="askTitle">Discard this document?</h2>
+          <p>
+            The tree, the search and the selection all go back to the start. Your file is untouched,
+            it never left your machine.
+          </p>
+          <menu>
+            <button class="btn sec" value="cancel">Cancel</button>
+            <button class="btn danger" value="reset">Reset</button>
+          </menu>
+        </form>
+      </dialog>
+
+      <!-- ---------------------------------------------------------- share
+           A view, not a file. What goes in the link is what is on screen, so
+           the dialog does not try to preview it again: the tree behind it is
+           the preview. What the dialog has to do is say plainly that the data
+           itself travels, and let anyone who wants to see the exact bytes. -->
+      <dialog class="ask share" id="shareBox" aria-labelledby="shareTitle">
+        <form method="dialog">
+          <h2 id="shareTitle">Share this view</h2>
+          <p id="shareWhat"></p>
+          <p class="shareWarn">
+            The rows you have open travel in the link, keys and values, exactly as they are on
+            screen. Closed branches do not, though the peek beside them does. Treat the link the way
+            you would treat the data in it.
+          </p>
+          <p class="shareWhere">
+            It rides in the part of the address after the <code>#</code>, which browsers never send
+            to a server. This site never sees it. Wherever you paste it does.
+          </p>
+          <details id="sharePeek">
+            <summary>Show exactly what goes in the link</summary>
+            <pre id="shareRaw"></pre>
+          </details>
+          <menu>
+            <button class="btn sec" value="cancel">Cancel</button>
+            <button class="btn" id="shareCopy" value="copy">Copy link</button>
+          </menu>
+        </form>
+      </dialog>
+
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+      <!-- One tooltip, moved and filled by main.ts for whatever carries
+           data-tip. Fixed rather than a pseudo element on the button itself:
+           the toolbar scrolls sideways, and anything drawn inside it is cut
+           off at the strip's 38px. -->
+      <div class="tip" id="tip" role="tooltip" hidden></div>
+    </div>
+
+    <input
+      type="file"
+      id="file"
+      hidden
+      accept=".json,.ndjson,.jsonl,.yaml,.yml,.xml,.svg,.rss,.atom,.txt,application/json,text/yaml,text/xml"
+    />
+  </body>
+</html>

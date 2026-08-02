@@ -1,0 +1,31 @@
+{
+  // Static assets served straight from Workers. There is deliberately no
+  // "main": with no script, every request is a static asset request, and those
+  // are free and unlimited on every plan. Adding a script to do something like
+  // a www redirect would put every request through the billed quota instead,
+  // which is a poor trade for something the canonical tag already handles.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "jsontree",
+  "compatibility_date": "2026-08-02",
+
+  // No *.workers.dev hostname. The whole point of moving off Pages was that
+  // Pages cannot switch its *.pages.dev name off, leaving the site reachable
+  // at a second address for ever.
+  "workers_dev": false,
+
+  "assets": {
+    "directory": "./dist",
+    // Unknown paths get the 404 the file layout implies rather than the app
+    // shell: these are real pages at real URLs, not a single page application.
+    "not_found_handling": "none"
+  },
+
+  // Routes rather than "custom_domain": true. A Workers custom domain insists
+  // on creating and owning the DNS record, and refuses a hostname that already
+  // has one. These names were pointed at Pages by hand first, so the records
+  // exist, and a route attaches the Worker without touching DNS at all.
+  "routes": [
+    { "pattern": "jsontree.app/*", "zone_name": "jsontree.app" },
+    { "pattern": "www.jsontree.app/*", "zone_name": "jsontree.app" }
+  ]
+}

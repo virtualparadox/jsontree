@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy: nothing you open is uploaded</title>
+    <meta
+      name="description"
+      content="Your file is never uploaded. What that means precisely, what is stored in your browser, and how to check the claim rather than take it on trust."
+    />
+    <link rel="canonical" href="%ORIGIN%/privacy/" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Privacy: nothing you open is uploaded" />
+    <meta
+      property="og:description"
+      content="Your file is never uploaded. What that means precisely, and how to check it."
+    />
+    <meta property="og:url" content="%ORIGIN%/privacy/" />
+    <meta property="og:image" content="%OGIMAGE%" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="/src/pages.css" />
+  </head>
+  <body>
+    %TOP%
+    <main>
+      <h1>Privacy</h1>
+      <p class="standfirst">
+        Your file never leaves your browser. Below is what that means exactly, and how to verify it
+        instead of believing me.
+      </p>
+
+      <h2>What happens to a file you open</h2>
+
+      <p>
+        It is read by the page you already downloaded, parsed in a Web Worker inside the same tab,
+        and displayed. There is no backend. There is no API to send it to. When you close the tab it
+        is gone from memory and nothing is left behind.
+      </p>
+
+      <p>
+        This is not a policy decision that could quietly change. There is no server component to
+        this site. It is a folder of static files.
+      </p>
+
+      <h2>What is stored</h2>
+
+      <p>
+        One entry in <code>localStorage</code>, under the key <code>treeviewer.prefs.v1</code>. It
+        holds your font size, your indent width, your theme, and your search settings. Something
+        like this:
+      </p>
+
+      <pre><code>{"font":13,"indent":16,"theme":"dark","sKeys":true,"sValues":true,"sRegex":false,"sCase":false}
+</code></pre>
+
+      <p>
+        No cookies. No identifiers. Nothing about the files you opened. You can clear it from your
+        browser's developer tools and the page will simply go back to its defaults.
+      </p>
+
+      <h2>Sharing a view</h2>
+
+      <p>
+        There is one button on this page that moves data anywhere, and it is called
+        <strong>Share this view</strong>. It is worth being exact about what it does, because the
+        rest of this page is a promise that nothing moves.
+      </p>
+
+      <p>
+        It takes the rows you currently have open, the keys and the values as they appear on your
+        screen, compresses them, and puts them in the part of a URL that comes after the
+        <code>#</code>. Branches you left closed are not included; what travels in their place is
+        the same one line peek the tree was already showing, the kind of thing it is, and how many
+        entries are behind it. A value too long to display is shared in the shortened form you were
+        looking at, along with its real length. Nothing that was not on your screen goes in the
+        link.
+      </p>
+
+      <p>
+        The fragment is the point. It is the one part of a URL that a browser never sends to a
+        server, which is why this feature can exist on a site that promises no uploads. This site
+        does not see the contents of a share link. Neither does the CDN in front of it, and neither
+        does anything between you and either of them. The only places that see it are your browser,
+        the browser you send it to, and whatever you send it through.
+      </p>
+
+      <p>
+        That last one matters. A link pasted into a chat, a ticket or an email is stored by that
+        chat, ticket or email, with the data inside it.
+        <strong>Treat a share link the way you would treat the data in it.</strong> The dialog will
+        show you exactly what is going in before you copy anything, and there is a plain text view
+        of it under <em>Show exactly what goes in the link</em>.
+      </p>
+
+      <p>
+        The row you had selected travels as well, so a link can say "look at this one". It is a
+        path, not data you were not already sharing.
+      </p>
+
+      <p>
+        A shared view is marked as one when it opens: the status bar says so, and every branch that
+        was left behind carries a <em>not shared</em> tag. It has no file behind it, so there is
+        nothing to open beyond what came in the link.
+      </p>
+
+      <h2>How to check</h2>
+
+      <p>Three ways, in increasing order of effort.</p>
+
+      <ol>
+        <li>
+          <strong>Turn off your network.</strong> Load the page, disconnect, then open a file. It
+          works exactly the same. Nothing is being sent because there is nothing to send it to.
+        </li>
+        <li>
+          <strong>Watch the network tab.</strong> Open developer tools, load a file, and look. After
+          the page itself finishes loading, there are no further requests at all.
+        </li>
+        <li>
+          <strong>Read the code.</strong> The source maps are published with the site, so the
+          debugger shows you the original TypeScript rather than a minified blob. That was a
+          deliberate choice: it makes the two claims above checkable rather than merely stated. The
+          whole thing is also on
+          <a href="https://github.com/virtualparadox/jsontree" rel="noopener">GitHub</a>.
+        </li>
+      </ol>
+
+      <p>
+        There is a Content Security Policy on every response that permits scripts and connections
+        from this origin only. Even if some future dependency tried to phone home, the browser would
+        refuse.
+      </p>
+
+      <h2>Hosting</h2>
+
+      <p>
+        The site is static files served by Cloudflare Workers. Cloudflare terminates TLS and hands
+        out the assets, so it sees what any web server sees: that a browser somewhere asked for a
+        page. It does not see your file, because your file is never part of a request. It does not
+        see the contents of a share link either, because a URL fragment is never sent to a server.
+      </p>
+
+      <h2>Analytics and advertising</h2>
+
+      <p>
+        There is no analytics script on this site and no advertising. If either is ever added, it
+        will be something that works without cookies and without profiling, and this page will say
+        so before it happens rather than after.
+      </p>
+
+      <h2>Contact</h2>
+
+      <p>
+        Issues and questions:
+        <a href="https://github.com/virtualparadox/jsontree" rel="noopener"
+          >github.com/virtualparadox/jsontree</a
+        >.
+      </p>
+    </main>
+    %FOOT%
+  </body>
+</html>

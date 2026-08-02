@@ -1,0 +1,1714 @@
+@import "./tokens.css";
+
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font: 13px/1.45 var(--mono);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+:focus-visible {
+  outline: 2px solid var(--azure);
+  outline-offset: 1px;
+}
+.muted {
+  color: var(--graphite);
+}
+.flex,
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+code {
+  font: inherit;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  position: relative;
+}
+
+/* ------------------------------------------------------------------ topbar */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 46px;
+  padding: 0 14px;
+  flex: 0 0 auto;
+  background: var(--panel);
+  border-bottom: 1px solid var(--rule);
+}
+.mark {
+  display: flex;
+  align-items: baseline;
+  text-decoration: none;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.mark i {
+  font-style: normal;
+  color: var(--graphite);
+}
+/* symmetric: it sits between two words, not attached to the first */
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--azure);
+  margin: 0 3px;
+  transform: translateY(-1px);
+}
+
+/* The page's h1. Sized like a caption because that is what it is doing here:
+   naming the tool for whoever just arrived, and for whatever is reading the
+   markup. A heading has to be the heading; it does not have to be loud. */
+.tagline {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: var(--graphite);
+  white-space: nowrap;
+}
+
+/* The promise sits next to the wordmark, not off in the corner. It is the
+   second thing read, before any control, that is the whole reason someone
+   is willing to drop production data here. */
+.privacy {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--graphite);
+}
+/* Truncates rather than pushing the header wider than the window. Losing the
+   tail of the sentence beats a page that scrolls sideways. */
+.privacy a.promise {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+}
+.privacy a.promise:hover {
+  color: var(--azure);
+  border-bottom-color: var(--azure-soft);
+}
+.privacy .promise {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.privacy .lock {
+  width: 7px;
+  height: 7px;
+  background: var(--azure);
+  font-size: 0;
+  flex: 0 0 auto;
+}
+
+.ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: transparent;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  padding: 3px 9px;
+  font-size: 11px;
+  color: var(--graphite);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ghost:hover {
+  border-color: var(--azure);
+  color: var(--azure);
+}
+.ghost[aria-pressed="true"] {
+  background: var(--azure);
+  border-color: var(--azure);
+  color: var(--azure-ink);
+}
+.ghost.sm {
+  padding: 2px 7px;
+  font-size: 10px;
+}
+.ghost:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.ghost:disabled:hover {
+  border-color: var(--rule);
+  color: var(--graphite);
+}
+/* Share is the only control here that sends something somewhere. It gets the
+   accent, not a fill: a filled button in a toolbar of outlines reads as the
+   thing you are meant to press, and the thing you are meant to press is the
+   document you came to look at. */
+.ghost.share:not(:disabled) {
+  color: var(--azure);
+  border-color: var(--azure-soft);
+}
+.ghost.share:not(:disabled):hover {
+  border-color: var(--azure);
+  background: var(--azure-soft);
+}
+
+.ghost.chev {
+  justify-content: center;
+  width: 24px;
+  padding: 3px 0;
+  font-size: 12px;
+}
+
+/* Colour emoji. The mono stack has no emoji coverage, so name the system emoji
+   fonts explicitly; without this the glyph falls back to a monochrome outline
+   or a tofu box. Fixed line-height keeps the taller glyphs from stretching the
+   button. */
+.emo {
+  flex: 0 0 auto;
+  font-family:
+    "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Twemoji Mozilla", sans-serif;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.ghost.accent {
+  background: var(--azure-soft);
+  border-color: color-mix(in srgb, var(--azure) 38%, var(--rule));
+  color: var(--azure);
+}
+.ghost.accent:hover {
+  background: color-mix(in srgb, var(--azure) 15%, transparent);
+  border-color: var(--azure);
+}
+#themeBtn[data-next="dark"] .emo-sun,
+#themeBtn[data-next="light"] .emo-moon {
+  display: none;
+}
+
+/* A plain link, not the Buy Me a Coffee widget: no third-party script, so the
+   "no network requests" promise in the header stays literally true. Outline
+   only until hover, the search field is the loudest thing in the chrome. */
+.coffee {
+  text-decoration: none;
+}
+.coffee:hover {
+  background: var(--coffee-soft);
+  border-color: var(--coffee);
+  color: var(--coffee);
+}
+.coffee[hidden] {
+  display: none;
+}
+
+/* --------------------------------------------------------- file metadata */
+.metabar {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--graphite);
+}
+.metabar b {
+  color: var(--ink);
+  font-weight: 600;
+  margin-right: 10px;
+}
+/* │ between groups of facts, · between facts of the same kind */
+.sep {
+  margin: 0 10px;
+  color: var(--rule);
+}
+.mdot {
+  margin: 0 6px;
+  color: var(--rule);
+}
+
+/* --------------------------------------------------------------- toolbar */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 12px;
+  flex: 0 0 auto;
+  /* Scrolls itself rather than widening the page. Between roughly 700 and
+     900px the controls genuinely do not fit, and a page that scrolls sideways
+     is worse than a strip that does. */
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: var(--panel);
+  border-bottom: 1px solid var(--rule);
+}
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  /* An explicit basis, not auto: with auto the starting size comes from the
+     input's own intrinsic width, which differs between engines, and Firefox
+     ended up with a field a third the size of Chrome's. The minimum has to
+     clear the padding that reserves room for the tools, or there is nowhere
+     left to type; the media queries below shrink both together. */
+  flex: 1 1 380px;
+  min-width: 360px;
+  max-width: 560px;
+}
+.search input {
+  width: 100%;
+  min-width: 0;
+  /* right padding reserves the tools cluster: five option buttons, the match
+     count, and the two nav arrows */
+  padding: 5px 240px 5px 26px;
+  font-size: 12px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+}
+.search input.bad {
+  border-color: var(--danger);
+}
+/* The native clear button anchors to the content box, which the reserved right
+   padding pushes into the middle of the field, it ends up floating in empty
+   space pointing at nothing. Escape clears the field. */
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+.search input::placeholder {
+  color: var(--graphite);
+}
+.search:focus-within {
+  /* the primary control on the page; it should be obvious where / lands you */
+  box-shadow: 0 0 0 2px var(--azure-soft);
+  border-radius: 3px;
+}
+/* The global 2px outline stays: this is the control the whole page points at,
+   so it cannot be the one place with the faintest focus indicator. The border
+   and the ring are additions to it, not a replacement. */
+.search input:focus-visible {
+  border-color: var(--azure);
+}
+.search .mag {
+  position: absolute;
+  left: 8px;
+  font-size: 11px;
+  color: var(--graphite);
+  pointer-events: none;
+}
+.tools {
+  position: absolute;
+  right: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.opts {
+  display: flex;
+  gap: 1px;
+}
+.opt {
+  min-width: 20px;
+  height: 19px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--graphite);
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+}
+.opt.wide {
+  font-size: 13px;
+}
+.optSplit {
+  width: 1px;
+  height: 13px;
+  margin: 0 3px;
+  background: var(--rule);
+}
+.opt:hover {
+  background: var(--azure-soft);
+  color: var(--azure);
+}
+.opt[aria-pressed="true"] {
+  background: var(--azure);
+  color: var(--azure-ink);
+}
+.hitcount {
+  min-width: 0;
+  font-size: 10px;
+  color: var(--graphite);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.hitcount.bad {
+  color: var(--danger);
+}
+.search .nav {
+  display: flex;
+  gap: 2px;
+}
+.search .nav button {
+  border: 0;
+  background: transparent;
+  color: var(--graphite);
+  cursor: pointer;
+  padding: 1px 5px;
+  border-radius: 2px;
+  font-size: 11px;
+}
+.search .nav button:hover {
+  background: var(--azure-soft);
+  color: var(--azure);
+}
+
+/* The manual's button. Round, because it is the one control in this strip that
+   opens prose instead of changing what the tree does. */
+.ghost.qm {
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 11px;
+  line-height: 1;
+}
+.ghost.qm[aria-expanded="true"] {
+  background: var(--azure);
+  border-color: var(--azure);
+  color: var(--azure-ink);
+}
+
+/* ------------------------------------------------------------ search manual
+   Placed by main.ts from the ? button's own rectangle, hence position: fixed
+   with no coordinates here. Prose width, not toolbar width: it is meant to be
+   read once and then never opened again. */
+.helpPop {
+  position: fixed;
+  z-index: 9;
+  width: min(430px, calc(100vw - 24px));
+  max-height: min(72vh, 580px);
+  overflow: auto;
+  padding: 15px 18px 14px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--graphite);
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  box-shadow: 0 18px 40px -22px light-dark(#0f202799, #000000cc);
+}
+.helpPop[hidden] {
+  display: none;
+}
+.helpPop h3 {
+  margin: 0 0 6px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.helpLede {
+  margin: 0 0 14px;
+}
+.helpPop dl {
+  display: grid;
+  gap: 13px;
+  margin: 0;
+}
+/* the glyph column is fixed so the four explanations start on one line */
+.helpPop dl > div {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  gap: 10px;
+  align-items: start;
+}
+.helpPop dt {
+  display: flex;
+  gap: 3px;
+  padding-top: 2px;
+}
+.helpPop dd {
+  margin: 0;
+}
+.helpPop dd b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.helpPop code {
+  padding: 0 3px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--str);
+  background: var(--sunk);
+  border-radius: 2px;
+}
+/* a copy of .opt in its pressed state: the point is that the reader recognises
+   these as the same objects that sit in the field */
+.glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 19px;
+  padding: 0 4px;
+  font-size: 10px;
+  line-height: 1;
+  color: var(--azure-ink);
+  background: var(--azure);
+  border-radius: 2px;
+}
+.helpFoot {
+  margin: 14px 0 0;
+  padding-top: 11px;
+  font-size: 11px;
+  border-top: 1px solid var(--rule-soft);
+}
+kbd {
+  padding: 1px 5px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--ink);
+  background: var(--sunk);
+  border: 1px solid var(--rule);
+  border-bottom-width: 2px;
+  border-radius: 3px;
+}
+
+/* One tooltip for the whole page, filled and placed by main.ts. Hover only:
+   on a touch screen there is no hover, and a tooltip that needs a tap is a
+   dialog wearing the wrong clothes. */
+.tip {
+  position: fixed;
+  z-index: 12;
+  max-width: 260px;
+  padding: 5px 9px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--paper);
+  background: var(--ink);
+  border-radius: 3px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.tip[hidden] {
+  display: none;
+}
+.tip.on {
+  opacity: 1;
+}
+
+/* view steppers: font size and indent, both persisted */
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  flex: 0 0 auto;
+  padding: 1px 3px 1px 7px;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+}
+.stepLabel {
+  margin-right: 4px;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: var(--graphite);
+}
+.stepper button {
+  width: 19px;
+  height: 19px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--graphite);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+.stepper button:hover {
+  background: var(--azure-soft);
+  color: var(--azure);
+}
+.stepper output {
+  min-width: 19px;
+  text-align: center;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+/* ------------------------------------------------------------------ body */
+.body {
+  /* the containing block for the rail when it turns into a bottom sheet.
+     Without it the sheet resolves against .app and covers the status bar */
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.treecol {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.scroll {
+  position: relative;
+  flex: 1 1 auto;
+  overflow: auto;
+  contain: strict;
+}
+.canvas {
+  position: relative;
+}
+.rows {
+  position: absolute;
+  inset: 0 0 auto 0;
+  font-size: var(--fs);
+  /* no background here any more: see .row */
+}
+
+.row {
+  position: absolute;
+  left: 0;
+  /* Wide enough for its own content, never narrower than the canvas. paint()
+     sets the canvas to the widest row it can see, so every row ends at the
+     same right edge, which is what lets the ledger stick there. */
+  width: max-content;
+  min-width: 100%;
+  height: var(--row);
+  line-height: var(--row);
+  white-space: pre;
+  /* How far the row keeps off the right frame. The ledger sticks to the same
+     figure and bleeds over it, so the three uses share one number. */
+  --edge: 12px;
+  padding-right: var(--edge);
+  cursor: default;
+
+  /* Indent guides, per row, clipped to that row's own indentation.
+     --pad is emitted by rowHTML as (depth * indent) in px; with no --pad the
+     size is 0 and no guide is painted, so this degrades to nothing. */
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--rule-grid) 0 1px,
+    transparent 1px var(--ind)
+  );
+  background-repeat: no-repeat;
+  background-position: 8px 0;
+  background-size: var(--pad, 0px) 100%;
+}
+.row:hover {
+  background-color: var(--rule-soft);
+}
+.row.hitrow {
+  background-color: var(--hit-row);
+}
+.row.sel {
+  background-color: var(--azure-soft);
+  box-shadow: inset 2px 0 0 var(--azure);
+}
+.row.ph {
+  color: var(--rule);
+  background-image: none;
+}
+
+/* The caret was 9px in a 24px row: a 9px target for the single most-clicked
+   control in the product. It now scales with the type size and carries a
+   full-height hit area. */
+.tw {
+  display: inline-block;
+  width: calc(var(--fs) + 5px);
+  height: var(--row);
+  vertical-align: top; /* inline-block with an explicit height would otherwise
+                          sit on the baseline and shift the whole row */
+  text-align: center;
+  font-size: calc(var(--fs) * 0.72);
+  color: var(--graphite);
+  cursor: pointer;
+  /* decoration, like the ledger: it should not land in a copied selection */
+  -webkit-user-select: none;
+  user-select: none;
+}
+.tw:hover {
+  color: var(--azure);
+}
+.tw.open {
+  transform: rotate(90deg);
+}
+.tw.leaf {
+  cursor: default;
+  color: var(--rule);
+  transform: none;
+}
+
+.k {
+  color: var(--ink);
+}
+.k.special {
+  color: var(--bool);
+}
+.ix {
+  color: var(--graphite);
+}
+.c,
+.m {
+  color: var(--meta);
+}
+.v-string {
+  color: var(--str);
+}
+.v-number {
+  color: var(--num);
+}
+.v-bool {
+  color: var(--bool);
+}
+.v-null {
+  color: var(--nul);
+  font-style: italic;
+}
+.mk {
+  background: var(--hit);
+  color: var(--hit-ink);
+  border-radius: 2px;
+}
+
+/* The right-hand type ledger.
+
+   Sticky rather than absolute: a 5 000-character sequence makes the tree scroll
+   sideways, and the ledger has to stay against the right edge of the frame
+   instead of sailing off with the row. `margin-left: auto` parks it at the
+   row's right edge, the sticky inset keeps it in view from there.
+
+   It is opaque, because a value scrolling underneath would otherwise read
+   straight through it. The tint layers repeat the row's own state colour so
+   the patch is invisible on hovered, matched and selected rows alike. */
+.ty {
+  /* floated rather than a flex item: making the row a flex container would put
+     a line break between every span in innerText, so copying a row out of the
+     tree would come back as "key\n: \nvalue" */
+  float: right;
+  position: sticky;
+  right: var(--edge);
+  padding-left: 14px;
+  font-size: calc(var(--fs) - 2px);
+  letter-spacing: 0.02em;
+  color: var(--meta);
+  pointer-events: none;
+  /* it is an annotation, not data: dragging a selection across the tree and
+     copying should give "allele: \"A*02\"", not the ledger text as well.
+     Safari still needs the prefix, without it the ledger lands in the paste. */
+  -webkit-user-select: none;
+  user-select: none;
+  background-color: var(--paper);
+}
+/* The ledger pins itself --edge in from the frame, which left a slot exactly
+   that wide between it and the edge where the value it is covering came back
+   into view. This fills the slot with the ledger's own background, so it
+   picks up the hover and selection tints with it rather than going flat. */
+.ty::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: var(--edge);
+  background: inherit;
+}
+.row:hover .ty {
+  background-image: linear-gradient(var(--rule-soft), var(--rule-soft));
+}
+.row.hitrow .ty {
+  background-image: linear-gradient(var(--hit-row), var(--hit-row));
+}
+.row.sel .ty {
+  background-image: linear-gradient(var(--azure-soft), var(--azure-soft));
+}
+
+/* The row a shared view is pointing at.
+   Louder than the selection on purpose: the selection is where the reader is,
+   this is where they were asked to look, and it has to survive them clicking
+   somewhere else. A left bar rather than a fill, so the row underneath still
+   reads as data. */
+.row.pointed {
+  background-color: var(--point-row);
+  box-shadow: inset 3px 0 0 var(--point);
+}
+.row.pointed .ty {
+  background-image: linear-gradient(var(--point-row), var(--point-row));
+}
+.pointTag {
+  margin-left: 10px;
+  padding: 0 6px;
+  font-size: calc(var(--fs) - 3px);
+  letter-spacing: 0.04em;
+  color: var(--point-ink);
+  background: var(--point);
+  border-radius: 2px;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.pointTag:hover {
+  filter: brightness(1.1);
+}
+
+/* A shared view's closed branch. The caret keeps its place so the rows below
+   still line up, but it is not a control and should not look like one. */
+.tw.sealed {
+  color: var(--rule);
+  cursor: default;
+}
+.sealTag {
+  margin-left: 10px;
+  padding: 0 5px;
+  font-size: calc(var(--fs) - 3px);
+  letter-spacing: 0.04em;
+  color: var(--meta);
+  background: var(--sunk);
+  border: 1px dashed var(--rule);
+  border-radius: 2px;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.sharedTag {
+  color: var(--azure);
+}
+
+/* -------------------------------------------------------- sticky ancestors
+   The signature element. As you scroll, the parents of the topmost visible
+   row stay pinned at the top of the viewport, one fixed-height row each,
+   outermost first and faintest. At depth 12 that is 12 rows of chrome, so
+   the stack caps itself and elides the middle.
+
+   Cost: N extra rows, where N is the current depth. The virtual list is
+   untouched; these are separate elements outside .scroll.               */
+.ancestors {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  background: var(--stick);
+  border-bottom: 1px solid var(--rule);
+  box-shadow: 0 6px 14px -10px light-dark(#0f202733, #00000088);
+  font-size: var(--fs);
+  pointer-events: auto;
+}
+.ancestors:empty {
+  display: none;
+}
+.anc {
+  position: relative;
+  height: var(--row);
+  line-height: var(--row);
+  white-space: pre;
+  padding-right: 12px;
+  cursor: pointer;
+  color: var(--graphite);
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--rule-grid) 0 1px,
+    transparent 1px var(--ind)
+  );
+  background-repeat: no-repeat;
+  background-position: 8px 0;
+  background-size: var(--pad, 0px) 100%;
+}
+.anc:hover {
+  background-color: var(--azure-soft);
+}
+.anc .k {
+  color: var(--ink);
+}
+/* nearest ancestor reads at full strength, the outermost at half */
+.anc[data-near="1"] {
+  opacity: 1;
+}
+.anc[data-near="0"] {
+  opacity: 0.62;
+}
+.anc.elided {
+  cursor: default;
+  color: var(--rule);
+}
+
+/* ----------------------------------------------------------------- empty */
+.empty {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+  background: var(--paper);
+  background-image:
+    linear-gradient(var(--rule-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--rule-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: -1px -1px;
+}
+.empty[hidden] {
+  display: none;
+}
+.emptyCard {
+  width: min(560px, 92vw);
+  margin: 24px 16px;
+  padding: 34px 32px 26px;
+  text-align: center;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+}
+.emptyCard h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.emptyCard h2 em {
+  font-style: normal;
+  color: var(--azure);
+}
+.lede {
+  margin: 0 0 22px;
+  font-size: 12px;
+  line-height: 1.75;
+  color: var(--graphite);
+}
+.cta {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.btn {
+  border: 0;
+  border-radius: 3px;
+  padding: 8px 16px;
+  font-size: 12px;
+  cursor: pointer;
+  background: var(--azure);
+  color: var(--azure-ink);
+}
+.btn:hover {
+  filter: brightness(1.08);
+}
+.btn.sec {
+  background: transparent;
+  color: var(--graphite);
+  border: 1px solid var(--rule);
+}
+.btn.sec:hover {
+  border-color: var(--azure);
+  color: var(--azure);
+}
+.btn:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.btn:disabled:hover {
+  filter: none;
+}
+.btn.danger {
+  background: var(--danger);
+  color: var(--paper);
+}
+.hint {
+  margin: 18px 0 0;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--graphite);
+}
+
+/* The size line under the buttons. Three figures rather than one because the
+   ceiling belongs to the engine, not to this page; main.ts marks the engine
+   you are actually in, and Why? goes to where the numbers come from. */
+.limits {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  margin: 18px 0 0;
+  padding-top: 15px;
+  font-size: 11px;
+  border-top: 1px solid var(--rule-soft);
+}
+.limLabel {
+  letter-spacing: 0.04em;
+  color: var(--graphite);
+}
+/* the three figures on one line of their own: with the label beside them the
+   row wrapped mid-list, which made three comparable numbers look like two */
+.limRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 5px 13px;
+}
+.lim {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+.lim b {
+  font-weight: 500;
+  color: var(--graphite);
+}
+.lim i {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.lim[data-here="1"] b,
+.lim[data-here="1"] i {
+  color: var(--azure);
+}
+.lim[data-here="1"]::after {
+  content: "this browser";
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--azure);
+  opacity: 0.7;
+}
+.limits .why {
+  color: var(--azure);
+  text-decoration: none;
+  border-bottom: 1px solid var(--azure-soft);
+}
+.limits .why:hover {
+  border-bottom-color: var(--azure);
+}
+
+/* Parse failure. A one-line "Invalid JSON" is useless on a 400 MB file; the
+   native error carries a byte offset, so show it and the text around it.
+   Ships dormant, .errWhere / .errExcerpt render only if main.ts fills them. */
+/* Links to the written pages, under the hint on the empty card. Quiet: they
+   are for the visitor who is reading rather than the one who came to work. */
+.cardLinks {
+  margin: 20px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule-soft);
+  font-size: 11px;
+  color: var(--rule);
+}
+.cardLinks a {
+  color: var(--graphite);
+  text-decoration: none;
+}
+.cardLinks a:hover {
+  color: var(--azure);
+  text-decoration: underline;
+}
+
+.err {
+  margin: 16px 0 0;
+  color: var(--danger);
+  font-size: 12px;
+  text-align: left;
+}
+.err[hidden] {
+  display: none;
+}
+.errWhere {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--graphite);
+  font-variant-numeric: tabular-nums;
+}
+.errExcerpt {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  /* the card centres its contents; source has to stay flush left */
+  text-align: left;
+  max-height: 96px;
+  overflow: auto;
+  font-size: 11px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-all;
+  color: var(--ink);
+  background: var(--sunk);
+  border: 1px solid var(--rule);
+  border-left: 2px solid var(--danger);
+  border-radius: 0 3px 3px 0;
+}
+.errExcerpt b {
+  background: var(--danger);
+  color: var(--paper);
+  font-weight: 400;
+}
+/* line numbers are a gutter, not content: they should not land in a copy */
+.errNo {
+  display: inline-block;
+  min-width: 3ch;
+  margin-right: 12px;
+  text-align: right;
+  color: var(--rule);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* drag feedback, over the tree whether or not something is already open */
+.dropveil {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: var(--azure);
+  background: color-mix(in srgb, var(--paper) 78%, transparent);
+  box-shadow: inset 0 0 0 2px var(--azure);
+  pointer-events: none;
+}
+.dropveil.on {
+  display: flex;
+}
+
+/* ------------------------------------------------------------------ rail
+   Column budget: the inspector scrolls, the ad slot does not. The ad is
+   reserved at its true 250px or it is not rendered at all, a clipped
+   creative serves nobody.                                                 */
+.rail {
+  width: var(--rail-w);
+  flex: 0 0 var(--rail-w);
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border-left: 1px solid var(--rule);
+  overflow: hidden;
+}
+.app[data-rail="off"] .rail {
+  display: none;
+}
+/* Nothing is loaded, so there is nothing to show details of. On a phone the
+   panel is a sheet across the bottom, and it was sitting on top of the only
+   buttons that open a file. */
+.app[data-doc="0"] .rail {
+  display: none;
+}
+.railScroll {
+  flex: 1 1 auto;
+  min-height: 0; /* required, or the column overflows its hidden parent */
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+}
+.railHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  flex: 0 0 auto;
+}
+.tag:empty {
+  display: none;
+}
+.tag {
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  padding: 1px 6px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--graphite);
+}
+.railPath {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.railPath code {
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+  word-break: break-all;
+  max-height: 54px;
+  overflow: auto;
+}
+.railPreview {
+  flex: 1 1 auto;
+  min-height: 120px;
+  margin: 0;
+  padding: 8px;
+  font-size: 11px;
+  line-height: 1.5;
+  background: var(--sunk);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--ink);
+}
+.railActions {
+  display: flex;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+/* Context: where the selected value sits. A two-column ledger, label left,
+   figure right, in the same voice as the status bar. */
+.ctx {
+  flex: 0 0 auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+}
+.ctx[hidden] {
+  display: none;
+}
+.ctx h3 {
+  margin: 0 0 8px;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--graphite);
+}
+.ctxRow {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 11px;
+  line-height: 1.8;
+}
+.ctxRow[hidden] {
+  display: none;
+}
+.ctxRow > span:first-child {
+  flex: 0 0 84px;
+  color: var(--graphite);
+}
+.ctxRow > :last-child {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+  word-break: break-all;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Search results grouped by path shape. "18,402 matches" tells you nothing;
+   "in 3 places" tells you where to look. Ships dormant, main.ts fills #hitGroups. */
+.hitGroups {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--rule);
+}
+.hitGroups:empty {
+  display: none;
+}
+.hitGroup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px;
+  margin: 0 -6px;
+  border: 0;
+  background: transparent;
+  border-radius: 3px;
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+.hitGroup:hover {
+  background: var(--azure-soft);
+}
+.hitGroup .pat {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.hitGroup .n {
+  flex: 0 0 auto;
+  color: var(--azure);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------- ad slot
+   Reserved at final size, never over the tree, and no dashed placeholder
+   border, an empty slot should look like quiet space, not like a bug.    */
+.adSlot {
+  position: relative;
+  flex: 0 0 auto;
+  width: 300px;
+  height: 250px;
+  /* top margin leaves room for the "sponsored" label, which sits above the box */
+  margin: 26px auto 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--sunk);
+  overflow: hidden;
+}
+.adSlot::before {
+  content: "sponsored";
+  position: absolute;
+  top: -16px;
+  left: 0;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--graphite);
+  opacity: 0.7;
+}
+.adSlot .adNote {
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--graphite);
+  opacity: 0.45;
+}
+.adSlot.filled {
+  background: transparent;
+}
+.adSlot.filled .adNote {
+  display: none;
+}
+/* mountAds() hides the slot outright while no network is wired up, so an empty
+   reserved box never sits in the rail looking like a missing image */
+.adSlot[hidden] {
+  display: none;
+}
+/* below this the rail cannot give the slot its full height; drop it entirely.
+   Kept low on purpose, a 1366×768 laptop has roughly 640px of viewport, and
+   cutting the only slot on the commonest screen there is a lot to give up. */
+@media (max-height: 620px) {
+  .adSlot {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------- status */
+.statusbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  overflow: hidden;
+  gap: 8px;
+  height: 30px;
+  padding: 0 0 0 12px;
+  flex: 0 0 auto;
+  font-size: 11px;
+  color: var(--graphite);
+  background: var(--panel);
+  border-top: 1px solid var(--rule);
+}
+.statusbar > * {
+  white-space: nowrap;
+}
+/* The path absorbs the whole gap between the two groups, so the live half of
+   the bar sits against the right edge and the metadata against the left. */
+.statusbar .grow {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink);
+}
+#statusRows {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+/* The build fingerprint. Quiet: it is there for the moment something looks
+   wrong and the question is what you are actually running, not before. */
+.build {
+  flex: 0 0 auto;
+  padding: 0 2px;
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  color: var(--rule);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+.build:hover {
+  color: var(--azure);
+}
+
+.statusbar > .ghost {
+  flex: 0 0 auto;
+  height: 30px;
+  margin-left: 4px;
+  padding: 0 12px;
+  border: 0;
+  border-left: 1px solid var(--rule);
+  border-radius: 0;
+}
+.statusbar > .ghost:hover {
+  background: var(--azure-soft);
+  color: var(--azure);
+}
+
+/* ------------------------------------------------------------------ busy
+   For ninety seconds on a large file this card is the entire product. It
+   reports real bytes, so it is allowed to look like an instrument: the byte
+   figure is the headline, the phase ledger shows what has already finished,
+   and the reassurance stays on screen the whole time.                     */
+.busy {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--paper) 84%, transparent);
+}
+.busy[hidden] {
+  display: none;
+}
+.busyCard {
+  width: min(420px, 90vw);
+  padding: 20px 22px 18px;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+}
+.busyRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 12px;
+}
+#busyPhase {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 10px;
+  color: var(--graphite);
+}
+#busyPct {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.track {
+  height: 3px;
+  margin: 12px 0 8px;
+  background: var(--rule);
+  overflow: hidden;
+}
+.track i {
+  display: block;
+  height: 3px;
+  background: var(--azure);
+  transition: width 0.12s linear;
+}
+.track.indeterminate i {
+  width: 34% !important;
+  animation: sweep 1.1s ease-in-out infinite;
+}
+@keyframes sweep {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(330%);
+  }
+}
+.busyNote {
+  font-size: 11px;
+  min-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.busySteps {
+  display: flex;
+  gap: 14px;
+  margin: 14px 0 14px;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--rule);
+}
+.busySteps span {
+  position: relative;
+  padding-left: 12px;
+}
+.busySteps span::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  margin-top: -2px;
+  border: 1px solid currentColor;
+}
+.busySteps span[data-on="1"] {
+  color: var(--azure);
+}
+.busySteps span[data-on="1"]::before {
+  background: var(--azure);
+  border-color: var(--azure);
+}
+.busySteps span[data-done="1"] {
+  color: var(--graphite);
+}
+.busySteps span[data-done="1"]::before {
+  background: var(--graphite);
+  border-color: var(--graphite);
+}
+/* the promise, restated where it matters most: while the machine is busy */
+.busyCard::after {
+  content: "Working locally. Nothing is being uploaded.";
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  color: var(--graphite);
+}
+
+/* ----------------------------------------------------------------- toast */
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: 54px;
+  transform: translateX(-50%);
+  z-index: 10;
+  max-width: min(560px, 88vw);
+  padding: 7px 14px;
+  font-size: 11px;
+  border-radius: 3px;
+  background: var(--ink);
+  color: var(--paper);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s;
+}
+.toast.on {
+  opacity: 1;
+}
+
+/* ------------------------------------------------------------------- ask */
+.ask {
+  width: min(380px, 90vw);
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: var(--panel);
+  color: var(--ink);
+  font: 13px/1.45 var(--mono);
+}
+.ask::backdrop {
+  background: color-mix(in srgb, var(--paper) 70%, transparent);
+}
+.ask form {
+  margin: 0;
+  padding: 18px 20px 15px;
+}
+.ask h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.ask p {
+  margin: 0 0 17px;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--graphite);
+}
+.ask menu {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+
+/* ------------------------------------------------------------- responsive
+   Below 1100px the rail stops being a column and becomes a bottom sheet.
+   It used to be hidden outright, which meant a phone could see the tree but
+   never read a value in it, every row is single-line and clipped. The
+   sheet is the only place long strings are legible, so it has to survive.  */
+/* The share dialog is wider than the confirm box, because it has things to
+   say. The width goes on the dialog itself: .ask sets one, and widening the
+   form inside it instead left the text running out past the frame. */
+.ask.share {
+  width: min(520px, 92vw);
+}
+.ask.share p {
+  margin: 0 0 10px;
+}
+#shareWhat {
+  color: var(--ink);
+}
+.ask.share.cannot #shareWhat {
+  color: var(--danger);
+}
+/* With no link to give, the button and the two paragraphs about what a link
+   carries are answering a question nobody got to ask. */
+.ask.share.cannot #shareCopy,
+.ask.share.cannot .shareWarn,
+.ask.share.cannot .shareWhere {
+  display: none;
+}
+.shareWarn,
+.shareWhere {
+  font-size: 11px;
+  line-height: 1.6;
+}
+.shareWhere code {
+  font-family: var(--mono);
+  color: var(--str);
+}
+#sharePeek {
+  margin: 12px 0 4px;
+  font-size: 11px;
+}
+#sharePeek[hidden] {
+  display: none;
+}
+#sharePeek summary {
+  color: var(--graphite);
+  cursor: pointer;
+}
+#sharePeek summary:hover {
+  color: var(--azure);
+}
+#shareRaw {
+  max-height: 200px;
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  overflow: auto;
+  font-size: 10px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-all;
+  color: var(--ink);
+  background: var(--sunk);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+}
+
+@media (max-width: 1100px) {
+  /* the promise earns the header space here more than the tagline does */
+  .tagline {
+    display: none;
+  }
+  .rail {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 7;
+    width: auto;
+    flex: none;
+    height: min(46vh, 340px);
+    border-left: 0;
+    border-top: 1px solid var(--rule);
+    box-shadow: 0 -10px 26px -18px light-dark(#0f202744, #000000aa);
+  }
+  .railScroll {
+    padding-bottom: 14px;
+  }
+  .adSlot {
+    display: none; /* never over the tree, and there is no room beside it */
+  }
+}
+/* The mode buttons reserve 150px inside the field. Once the toolbar starts
+   competing for width there is nothing left to type into, so they go before
+   that happens. The count and the arrows stay: those are feedback, not input. */
+@media (max-width: 1000px) {
+  .opts {
+    display: none;
+  }
+  /* the manual goes with them: it is four paragraphs about four buttons that
+     are no longer on screen */
+  .qm {
+    display: none;
+  }
+  .search {
+    min-width: 210px;
+  }
+  /* Between here and about 700px the header cannot hold the wordmark, the
+     promise and both buttons, and something has to give. The promise stays. */
+  .coffee {
+    display: none;
+  }
+  .search input {
+    padding-right: 92px;
+  }
+}
+@media (max-width: 900px) {
+  .stepper,
+  #collapseBtn,
+  #expandBtn {
+    display: none;
+  }
+}
+/* At the very bottom of the range the field is barely wider than the tools it
+   reserves room for, so give some of that room back. */
+@media (max-width: 480px) {
+  .search input {
+    padding-right: 74px;
+  }
+  /* 190 left 88 pixels to type in once Share joined the row, which is less
+     than a phone keyboard needs to show you what you are typing. The toolbar
+     scrolls sideways before the page does, so the field wins the argument. */
+  .search {
+    min-width: 202px;
+  }
+}
+@media (max-width: 680px) {
+  /* the path is the live half of the status bar; file metadata goes first,
+     and the build fingerprint with it: /version.json says the same thing */
+  .metabar,
+  .build,
+  .privacy {
+    display: none;
+  }
+  .rail {
+    height: min(52vh, 380px);
+  }
+  /* touch targets: 24px rows are fine to read, not to hit */
+  .tw {
+    width: calc(var(--fs) + 14px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

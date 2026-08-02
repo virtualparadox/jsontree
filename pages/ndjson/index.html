@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NDJSON, JSON Lines and plain JSON: what is the difference?</title>
+    <meta
+      name="description"
+      content="NDJSON and JSON Lines are the same thing under two names. What they are, why they exist, and when a newline delimited file beats one big array."
+    />
+    <link rel="canonical" href="%ORIGIN%/ndjson/" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="NDJSON, JSON Lines and plain JSON: what is the difference?" />
+    <meta
+      property="og:description"
+      content="Same format, two names. What NDJSON is and when it beats one big array."
+    />
+    <meta property="og:url" content="%ORIGIN%/ndjson/" />
+    <meta property="og:image" content="%OGIMAGE%" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="/src/pages.css" />
+  </head>
+  <body>
+    %TOP%
+    <main>
+      <h1>NDJSON, JSON Lines and plain JSON</h1>
+      <p class="standfirst">
+        NDJSON and JSON Lines are two names for the same format. Here is what it is, why it exists,
+        and when you want it instead of one big array.
+      </p>
+
+      <h2>The format</h2>
+
+      <p>One JSON value per line. No commas between them, no brackets around the whole thing.</p>
+
+      <pre><code>{"id":1,"name":"ada","ok":true}
+{"id":2,"name":"grace","ok":false}
+{"id":3,"name":"edsger","ok":true}
+</code></pre>
+
+      <p>The same data as ordinary JSON:</p>
+
+      <pre><code>[
+  {"id":1,"name":"ada","ok":true},
+  {"id":2,"name":"grace","ok":false},
+  {"id":3,"name":"edsger","ok":true}
+]
+</code></pre>
+
+      <p>
+        The file extensions you will see are <code>.ndjson</code>, <code>.jsonl</code> and quite
+        often just <code>.json</code>. The names NDJSON and JSON Lines came from two different specs
+        written around the same time. They describe the same thing and nobody has ever needed to
+        tell them apart in practice.
+      </p>
+
+      <h2>Why bother</h2>
+
+      <h3>You can read it a line at a time</h3>
+
+      <p>
+        This is the whole point. A normal JSON array is one value, so a parser has to reach the
+        closing bracket before it can hand you anything. NDJSON gives you a complete record at every
+        newline. You can process a hundred gigabyte file with a few megabytes of memory, and you can
+        start doing useful work before the file has finished arriving.
+      </p>
+
+      <h3>You can append to it</h3>
+
+      <p>
+        Adding a record is a write at the end of the file. With an array you would have to find the
+        closing bracket, back up over it, add a comma, and put it back. That is why log pipelines,
+        event streams and export jobs all end up producing NDJSON: appending is the operation they
+        do constantly.
+      </p>
+
+      <h3>It survives being cut in half</h3>
+
+      <p>
+        Every standard line tool works on it. <code>head</code>, <code>tail</code>,
+        <code>grep</code>, <code>split</code>, <code>wc -l</code>, and every one of them leaves you
+        with a valid file. Truncate an array in the middle and you have garbage.
+      </p>
+
+      <pre><code>wc -l events.ndjson          # how many records
+head -1000 events.ndjson     # a sample, still valid
+grep '"level":"error"' events.ndjson
+split -l 100000 events.ndjson chunk-
+</code></pre>
+
+      <h2>When you want the array instead</h2>
+
+      <p>
+        When something needs the whole thing as one value. An HTTP API returning a response body, a
+        config file, anything a person will read and edit by hand. NDJSON is a stream format. If the
+        data is not a stream, the extra brackets are not costing you anything.
+      </p>
+
+      <h2>Converting between them</h2>
+
+      <pre><code># array to NDJSON
+jq -c '.[]' array.json &gt; lines.ndjson
+
+# NDJSON to array
+jq -s '.' lines.ndjson &gt; array.json
+</code></pre>
+
+      <p>
+        <code>-c</code> keeps each record on one line, which is the part that matters.
+        <code>-s</code> slurps the whole input into an array, so it does need to hold everything at
+        once.
+      </p>
+
+      <h2>Things that catch people out</h2>
+
+      <ul>
+        <li>
+          <strong>A trailing newline is fine.</strong> An empty final line is normal and every
+          reasonable reader skips it. Do not go hunting for a bug there.
+        </li>
+        <li>
+          <strong>Records do not have to match.</strong> Nothing says line 2 has the same shape as
+          line 1. Handy for mixed event logs, annoying when you assumed a schema.
+        </li>
+        <li>
+          <strong>Pretty printing breaks it.</strong> A record spread over several lines is no
+          longer one JSON value per line, and the file is no longer NDJSON. This is the single most
+          common way people produce a file that nothing will read.
+        </li>
+        <li>
+          <strong>One bad line poisons a naive reader.</strong> If you are writing the reader, catch
+          the parse error per line and report the line number. Failing the whole file because of one
+          bad record is rarely what anyone wants.
+        </li>
+      </ul>
+
+      <h2>Try it</h2>
+      <p>
+        jsontree.app detects newline delimited JSON on its own and reads it line by line, so you do
+        not have to convert anything first. If a line fails to parse it tells you which one.
+      </p>
+      <a class="cta" href="/">Open a file</a>
+    </main>
+    %FOOT%
+  </body>
+</html>

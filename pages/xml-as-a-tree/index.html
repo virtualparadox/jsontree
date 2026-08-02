@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Reading XML as a tree: how attributes, text and repeats map</title>
+    <meta
+      name="description"
+      content="Turning XML into a JSON-shaped tree means deciding what to do with attributes, mixed text and repeated elements. Here are the rules jsontree.app uses and why."
+    />
+    <link rel="canonical" href="%ORIGIN%/xml-as-a-tree/" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Reading XML as a tree: how attributes, text and repeats map" />
+    <meta
+      property="og:description"
+      content="The rules for turning XML into a JSON-shaped tree, and the cases where they lose information."
+    />
+    <meta property="og:url" content="%ORIGIN%/xml-as-a-tree/" />
+    <meta property="og:image" content="%OGIMAGE%" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="/src/pages.css" />
+  </head>
+  <body>
+    %TOP%
+    <main>
+      <h1>Reading XML as a tree</h1>
+      <p class="standfirst">
+        XML has three things JSON does not: attributes, text mixed in with children, and repeated
+        element names. Any tool that shows XML as a JSON-shaped tree has to decide what to do with
+        them. Here is what jsontree.app decided, and what it costs.
+      </p>
+
+      <h2>Attributes get an @ in front</h2>
+
+      <pre><code>&lt;book id="1" lang="en"&gt;
+  &lt;title&gt;Dune&lt;/title&gt;
+&lt;/book&gt;</code></pre>
+
+      <pre><code>book
+  @id     "1"
+  @lang   "en"
+  title   "Dune"
+</code></pre>
+
+      <p>
+        The prefix keeps attributes and child elements in one flat list without them colliding, and
+        it is obvious at a glance which is which. An element name can never start with
+        <code>@</code> in XML, so nothing legitimate is ever mistaken for an attribute.
+      </p>
+
+      <h2>An element with only text becomes the text</h2>
+
+      <p>
+        If there are no attributes and no element children, there is nothing to keep, so the element
+        collapses to its text:
+      </p>
+
+      <pre><code>&lt;title&gt;Dune&lt;/title&gt;      becomes    title  "Dune"
+</code></pre>
+
+      <p>
+        Without this rule every leaf in the document would be a one key object wrapping a
+        <code>#text</code>, which is technically faithful and horrible to read. When there is
+        something else to keep, the text lands under <code>#text</code> alongside it.
+      </p>
+
+      <h2>Repeated names become an array</h2>
+
+      <pre><code>&lt;catalog&gt;
+  &lt;book&gt;Dune&lt;/book&gt;
+  &lt;book&gt;Neuromancer&lt;/book&gt;
+&lt;/catalog&gt;</code></pre>
+
+      <pre><code>catalog
+  book  [ "Dune", "Neuromancer" ]
+</code></pre>
+
+      <p>
+        This is the rule with the sharpest edge, and it is worth knowing about. The shape depends on
+        the data, not on the schema. One <code>&lt;book&gt;</code> gives you a string, two give you
+        an array. If you are writing code against the result rather than just reading it, that
+        difference will find you eventually. Every XML to JSON converter has this problem and none
+        of them solve it without a schema.
+      </p>
+
+      <h2>What gets thrown away</h2>
+
+      <p>Being honest about this matters more than the mapping itself.</p>
+
+      <ul>
+        <li>
+          <strong>The order of mixed content.</strong> Text interleaved with child elements loses
+          its position. <code>&lt;p&gt;a&lt;b/&gt;c&lt;/p&gt;</code> keeps the text and keeps
+          <code>b</code>, but not the fact that the text sat on both sides of it. For documents this
+          is fatal. For configuration and data, which is what people usually paste into a viewer, it
+          never comes up.
+        </li>
+        <li>
+          <strong>Namespace prefixes are kept as written.</strong> <code>ns:tag</code> stays
+          <code>ns:tag</code>. No prefix is resolved to a URI, so two documents using different
+          prefixes for the same namespace will not look alike.
+        </li>
+        <li>
+          <strong>Comments and processing instructions are dropped.</strong> They are not data and
+          they would double the size of the tree.
+        </li>
+        <li>
+          <strong>Whitespace between elements goes.</strong> Indentation is not content. Text inside
+          <code>CDATA</code> keeps its whitespace exactly, because there the whitespace is the
+          point.
+        </li>
+      </ul>
+
+      <h2>Entities</h2>
+
+      <p>
+        The five predefined entities are decoded, along with numeric ones in both forms, so
+        <code>&amp;amp;</code>, <code>&amp;#65;</code> and <code>&amp;#x41;</code> all come out as
+        the characters they mean. A <code>DOCTYPE</code> with an internal subset is skipped rather
+        than interpreted, which means custom entity definitions are not expanded. This is
+        deliberate. Expanding entities from a document you were just handed is how billion laughs
+        works.
+      </p>
+
+      <h2>A note on doing this in a browser</h2>
+
+      <p>
+        Web Workers have no <code>DOMParser</code>. If you want to parse XML off the main thread,
+        and for a large file you do, you have to bring your own scanner. That is also the only way
+        to get progress out of it: <code>DOMParser</code> is a single call that tells you nothing
+        until it is finished, so a hand written scanner is what lets a progress bar move by bytes
+        instead of pretending.
+      </p>
+
+      <h2>Try it</h2>
+      <p>
+        jsontree.app reads XML with its own scanner in a worker, so the page stays alive and the
+        progress bar is real. Errors come back with a line number and the source around them.
+      </p>
+      <a class="cta" href="/">Open a file</a>
+    </main>
+    %FOOT%
+  </body>
+</html>

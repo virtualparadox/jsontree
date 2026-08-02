@@ -1,0 +1,73 @@
+/* ============================================================ design tokens
+   Direction: technical drafting. The tree is a drawing and the indent guides
+   are the grid, but the grid now runs only across the indentation of each
+   row, not behind the whole viewport. A rule that crosses your data is
+   wallpaper; a rule that stops where the nesting stops is structure.
+
+   Themes: every token is written once with light-dark(). The page declares
+   `color-scheme: light dark`, so with no explicit choice the operating system
+   decides and there is no flash of the wrong theme before main.ts runs.
+   Picking a theme just pins `color-scheme` on <html>.
+
+   Contrast: every foreground token clears 4.5:1 against the surface it is
+   used on, in both themes. The previous --graphite and --nul did not.
+   ------------------------------------------------------------------------ */
+:root {
+  color-scheme: light dark;
+
+  --paper: light-dark(#e9eff0, #0c1619);
+  --panel: light-dark(#f4f8f8, #111f23);
+  --sunk: light-dark(#dde6e7, #081114);
+  --ink: light-dark(#0f2027, #dae7e9);
+  --graphite: light-dark(#54686e, #93a9af);
+
+  /* three weights of line: frame, divider, and the indent grid */
+  --rule: light-dark(#bccbcd, #25393f);
+  --rule-soft: light-dark(#cdd9db, #1c3036);
+  --rule-grid: light-dark(#d3dedf, #1a2d33);
+
+  --azure: light-dark(#0f5f90, #5cafea);
+  --azure-soft: light-dark(#0f5f9016, #5cafea22);
+  --azure-ink: light-dark(#ffffff, #06131a);
+
+  --str: light-dark(#0a6d59, #4fc9a5);
+  --num: light-dark(#94500a, #e9a65b);
+  --bool: light-dark(#5a30ab, #b69eff);
+  /* these two were the exceptions to the 4.5:1 rule above, in light only */
+  --nul: light-dark(#5b6f75, #84969c);
+  --meta: light-dark(#5a6e74, #7f959b);
+
+  /* the shared pointer: a third highlight, distinct from the search hit and
+     from the selection, because all three can land on the same row */
+  --point: light-dark(#8a3ffc, #b98cff);
+  --point-ink: light-dark(#ffffff, #14001f);
+  --point-row: light-dark(#8a3ffc14, #b98cff1c);
+
+  --hit: light-dark(#f0c94e, #7a5d0f);
+  --hit-ink: light-dark(#332800, #ffe9a8);
+  --hit-row: light-dark(#f0c94e2e, #7a5d0f38);
+  --danger: light-dark(#a3231b, #ff8a7a);
+
+  /* the one warm accent in the palette, reserved for the support link */
+  --coffee: light-dark(#7d4310, #e2a869);
+  --coffee-soft: light-dark(#7d431012, #e2a86918);
+
+  /* surface for the sticky ancestor stack: one step off --panel so it reads
+     as "the tree, held still" rather than as another chrome bar */
+  --stick: light-dark(#eaf0f1, #16262b);
+
+  /* Overwritten by main.ts from the stored preferences. */
+  --fs: 13px;
+  --row: 24px;
+  --ind: 16px;
+  --rail-w: 320px;
+
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+}

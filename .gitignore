@@ -1,0 +1,13 @@
+node_modules
+dist
+.test-build
+*.local
+.DS_Store
+
+# playwright
+test-results
+playwright-report
+tests/e2e/.fixtures
+
+# wrangler
+.wrangler

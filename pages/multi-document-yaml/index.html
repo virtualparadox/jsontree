@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Multi-document YAML, and why your parser refuses to read it</title>
+    <meta
+      name="description"
+      content="The --- separator makes one file into several YAML documents. Most parsers have two functions for this and the obvious one throws. What to use instead."
+    />
+    <link rel="canonical" href="%ORIGIN%/multi-document-yaml/" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Multi-document YAML, and why your parser refuses to read it" />
+    <meta
+      property="og:description"
+      content="The --- separator makes one file into several documents, and the obvious parser function throws on it."
+    />
+    <meta property="og:url" content="%ORIGIN%/multi-document-yaml/" />
+    <meta property="og:image" content="%OGIMAGE%" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="/src/pages.css" />
+  </head>
+  <body>
+    %TOP%
+    <main>
+      <h1>Multi-document YAML</h1>
+      <p class="standfirst">
+        You try to read a Kubernetes manifest and the parser says
+        <em>expected a single document in the stream, but found more</em>. Nothing is wrong with the
+        file. You called the wrong function.
+      </p>
+
+      <h2>What the three dashes mean</h2>
+
+      <p>
+        A line containing only <code>---</code> starts a new document. One file, several independent
+        values, read in order:
+      </p>
+
+      <pre><code>apiVersion: v1
+kind: Service
+metadata:
+  name: api
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+</code></pre>
+
+      <p>
+        That is two documents, not one document with two halves. There is no shared root between
+        them, and anchors defined in the first are not visible in the second. A leading
+        <code>---</code> before the first document is optional and common. A trailing
+        <code>...</code> ends a document explicitly and is rare in the wild.
+      </p>
+
+      <p>
+        This is why every Kubernetes example you have ever copied is a multi-document file. It is
+        the natural way to put a Service and a Deployment in one <code>kubectl apply</code>.
+      </p>
+
+      <h2>The mistake</h2>
+
+      <p>
+        Most YAML libraries give you two functions. One reads a single document and throws if it
+        finds a second. The other reads them all. The single one usually has the shorter name, so it
+        is the one everybody reaches for.
+      </p>
+
+      <pre><code>// js-yaml
+yaml.load(text)      // throws on the file above
+yaml.loadAll(text)   // returns an array of documents
+
+# PyYAML
+yaml.safe_load(text)      # throws
+yaml.safe_load_all(text)  # generator over documents
+
+# Go, gopkg.in/yaml.v3
+yaml.Unmarshal(data, &amp;v)             // first document only
+yaml.NewDecoder(r).Decode(&amp;v)        // call in a loop until io.EOF
+</code></pre>
+
+      <p>
+        The error message is honest but it reads like the file is broken, so people go and look at
+        the file. It is worth recognising the sentence on sight, because it always means the same
+        thing.
+      </p>
+
+      <h2>Handling both without thinking about it</h2>
+
+      <p>
+        If you do not know in advance which kind of file you have, read them all and unwrap when
+        there is only one. That way a single document still behaves like itself instead of turning
+        into a one element array:
+      </p>
+
+      <pre><code>const docs = yaml.loadAll(text);
+const value = docs.length === 1 ? docs[0] : docs;
+</code></pre>
+
+      <p>
+        This is what jsontree.app does. A normal YAML file opens as itself, and a manifest opens as a
+        list you can expand document by document.
+      </p>
+
+      <h2>Two other things that trip people up</h2>
+
+      <h3>Three dashes inside a block scalar</h3>
+
+      <p>
+        A <code>---</code> only separates documents when it is at the start of a line and outside any
+        block. Inside a literal block it is just text, and a correct parser knows that. If your own
+        splitting code uses <code>text.split("---")</code>, it does not, and it will quietly cut a
+        document in half.
+      </p>
+
+      <h3>Anchors do not cross the boundary</h3>
+
+      <pre><code>defaults: &amp;def
+  retries: 5
+---
+service:
+  &lt;&lt;: *def          # error: unknown anchor 'def'
+</code></pre>
+
+      <p>
+        Anchors are scoped to a document. If you want shared values across documents you have to
+        repeat them, or generate the file from something else.
+      </p>
+
+      <h2>Try it</h2>
+      <p>
+        Drop a manifest on jsontree.app. Several documents come through as a list, one document as
+        itself, and a syntax error tells you the line it happened on.
+      </p>
+      <a class="cta" href="/">Open a file</a>
+    </main>
+    %FOOT%
+  </body>
+</html>
