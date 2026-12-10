@@ -7,7 +7,9 @@ const SLUGS = [
   "ndjson",
   "multi-document-yaml",
   "xml-as-a-tree",
+  "faq",
   "privacy",
+  "about",
 ];
 
 test.describe("the written pages", () => {
@@ -28,10 +30,17 @@ test.describe("the written pages", () => {
         description:
           document.querySelector('meta[name="description"]')?.getAttribute("content") ?? "",
         title: document.title,
-        // the dev server injects its own HMR client; the build has none at all
+        // the dev server injects its own HMR client; the build has none at all.
+        // Structured data is a data block the browser never runs, so it does
+        // not count against "nothing on them needs to run".
         scripts: [...document.querySelectorAll("script")].filter(
-          (s) => !(s.getAttribute("src") ?? "").includes("/@vite/"),
+          (s) =>
+            !(s.getAttribute("src") ?? "").includes("/@vite/") &&
+            s.getAttribute("type") !== "application/ld+json",
         ).length,
+        ld: [...document.querySelectorAll('script[type="application/ld+json"]')].map(
+          (s) => JSON.parse(s.textContent ?? "{}")["@type"] as string,
+        ),
       }));
       expect(meta.canonical).toBe(`https://jsontree.app/${slug}/`);
       expect(meta.description.length).toBeGreaterThan(80);
@@ -39,6 +48,9 @@ test.describe("the written pages", () => {
 
       // these pages are prose; nothing on them needs to run
       expect(meta.scripts).toBe(0);
+      // but every one says what it is, and where it sits
+      expect(meta.ld).toContain("BreadcrumbList");
+      expect(meta.ld.length).toBe(2);
       expect(errors).toEqual([]);
 
       // and there is always a way back to the tool
@@ -52,6 +64,27 @@ test.describe("the written pages", () => {
       [...document.querySelectorAll("footer nav a")].map((a) => a.getAttribute("href")),
     );
     expect(links).toEqual(SLUGS.map((s) => `/${s}/`));
+  });
+
+  test("the FAQ markup asks exactly the questions the page shows", async ({ page }) => {
+    await page.goto("/faq/");
+    const { shown, marked } = await page.evaluate(() => {
+      const ld = [...document.querySelectorAll('script[type="application/ld+json"]')]
+        .map(
+          (s) =>
+            JSON.parse(s.textContent ?? "{}") as {
+              "@type"?: string;
+              mainEntity?: Array<{ name: string }>;
+            },
+        )
+        .find((d) => d["@type"] === "FAQPage");
+      return {
+        shown: [...document.querySelectorAll("main h2")].map((h) => h.textContent ?? ""),
+        marked: (ld?.mainEntity ?? []).map((q) => q.name),
+      };
+    });
+    expect(marked.length).toBeGreaterThanOrEqual(6);
+    for (const q of marked) expect(shown).toContain(q);
   });
 
   test("titles are all different, so search results are not a wall of the same line", async ({
