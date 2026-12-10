@@ -232,3 +232,10 @@ footer p {
     font-size: 23px;
   }
 }
+
+/* who wrote it and when it last changed, under the h1 */
+.byline {
+  margin: -4px 0 18px;
+  color: var(--graphite);
+  font-size: 12.5px;
+}

@@ -31,7 +31,7 @@
         and when you want it instead of one big array.
       </p>
 
-      <h2>The format</h2>
+      <h2>What does NDJSON look like?</h2>
 
       <p>One JSON value per line. No commas between them, no brackets around the whole thing.</p>
 
@@ -56,7 +56,7 @@
         tell them apart in practice.
       </p>
 
-      <h2>Why bother</h2>
+      <h2>Why use it instead of one big array?</h2>
 
       <h3>You can read it a line at a time</h3>
 
@@ -98,7 +98,7 @@ split -l 100000 events.ndjson chunk-
         data is not a stream, the extra brackets are not costing you anything.
       </p>
 
-      <h2>Converting between them</h2>
+      <h2>How do you convert between them?</h2>
 
       <pre><code># array to NDJSON
 jq -c '.[]' array.json &gt; lines.ndjson

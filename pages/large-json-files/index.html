@@ -31,7 +31,13 @@
         what is in the file. Here is what is actually going wrong and what to do about it.
       </p>
 
-      <h2>Why the usual tools stall</h2>
+      <p>
+        <strong>Short answer:</strong> under about 500 MB, open it in a browser viewer that parses
+        in a Web Worker and draws only the visible rows. Past that, use <code>jq</code> or
+        <code>jless</code> in a terminal, or split the file into newline delimited pieces.
+      </p>
+
+      <h2>Why do the usual tools stall?</h2>
 
       <p>
         Most of them are doing one of three things wrong, and it helps to know which one you have
@@ -67,7 +73,7 @@
         network unplugged, which is an easy thing to test.
       </p>
 
-      <h2>What size are we talking about</h2>
+      <h2>How large a file can a browser open?</h2>
 
       <p>
         There is a hard ceiling in the browser and it is lower than most people expect. Each
@@ -105,7 +111,7 @@
         you need a different plan.
       </p>
 
-      <h2>The options</h2>
+      <h2>What are the options?</h2>
 
       <h3>Open it in a browser tool</h3>
 

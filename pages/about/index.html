@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>About jsontree.app and who makes it</title>
+    <meta
+      name="description"
+      content="Who builds jsontree.app, why it exists, how the size figures on this site were measured, and where to read the source or report a problem."
+    />
+    <link rel="canonical" href="%ORIGIN%/about/" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="profile" />
+    <meta property="og:title" content="About jsontree.app and who makes it" />
+    <meta
+      property="og:description"
+      content="Who builds jsontree.app, why, and how the figures on this site were measured."
+    />
+    <meta property="og:url" content="%ORIGIN%/about/" />
+    <meta property="og:image" content="%OGIMAGE%" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="/src/pages.css" />
+  </head>
+  <body>
+    %TOP%
+    <main>
+      <h1>About</h1>
+      <p class="standfirst">
+        jsontree.app is written and maintained by Peter Toth, a software developer who kept being
+        handed JSON files too big for the tools at hand.
+      </p>
+
+      <h2>Why it exists</h2>
+      <p>
+        Most viewers either freeze on a file of a few hundred megabytes or ask you to upload it.
+        Neither is acceptable for production data. This one parses in a Web Worker, draws only the
+        rows on screen, and never sends the file anywhere. The same engine also serves
+        yamltree.app and xmltree.app.
+      </p>
+
+      <h2>Where the numbers come from</h2>
+      <p>
+        The size limits and load times on these pages were measured on real files in current
+        Chrome, Firefox and Safari. The
+        <a href="/browser-json-size-limit/">page about the browser size limit</a> includes the
+        snippet to check them on your own machine, so you do not have to take them on trust.
+      </p>
+
+      <h2>Source and contact</h2>
+      <p>
+        The code is open: <a href="https://github.com/virtualparadox/jsontree" rel="noopener"
+          >github.com/virtualparadox/jsontree</a
+        >. Questions, bugs and file formats that do not open belong in its issues. More of my
+        work is at <a href="https://github.com/virtualparadox" rel="me noopener">github.com/virtualparadox</a>.
+      </p>
+      <a class="cta" href="/">Open a file</a>
+    </main>
+    %FOOT%
+  </body>
+</html>
