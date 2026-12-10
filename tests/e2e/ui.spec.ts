@@ -99,7 +99,14 @@ test.describe("metadata", () => {
     const errors: string[] = [];
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
     const raw = await page.locator('script[type="application/ld+json"]').textContent();
-    const data = JSON.parse(raw ?? "{}");
+    const graph = (JSON.parse(raw ?? "{}") as { "@graph"?: Array<Record<string, unknown>> })[
+      "@graph"
+    ];
+    const kinds = (graph ?? []).map((n) => n["@type"]);
+    // the site and who publishes it, a private person, as on isopennow.com
+    expect(kinds).toEqual(expect.arrayContaining(["WebSite", "Person", "SoftwareApplication"]));
+    expect(kinds).not.toContain("Organization");
+    const data = (graph ?? []).find((n) => n["@type"] === "SoftwareApplication") ?? {};
     expect(data["@type"]).toBe("SoftwareApplication");
     expect(data.url).toBe("https://jsontree.app");
     expect(Array.isArray(data.featureList)).toBe(true);

@@ -310,23 +310,42 @@ const cardLinks = PAGES.filter((p) => p.slug !== "privacy")
  */
 const jsonLd = JSON.stringify({
   "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  name: brand.host,
-  applicationCategory: "DeveloperApplication",
-  operatingSystem: "Any browser",
-  url: origin,
-  description: brand.description,
-  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-  isAccessibleForFree: true,
-  author: person,
-  publisher: person,
-  dateModified: changed("index.html"),
-  featureList: [
-    "Opens files of several hundred megabytes",
-    "Collapsible tree with virtual scrolling",
-    "Search keys, values or both, with regular expressions",
-    "JSON, NDJSON, YAML and XML",
-    "Runs entirely in the browser; no upload",
+  // One graph: the site, the person behind it, and the tool. A private
+  // individual rather than an Organization, the same as isopennow.com: there
+  // is no company here, and markup claiming one would be the untrue part.
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${origin}/#website`,
+      url: `${origin}/`,
+      name: brand.host,
+      description: brand.description,
+      inLanguage: "en",
+      publisher: { "@id": person["@id"] },
+    },
+    person,
+    {
+      "@type": "SoftwareApplication",
+      "@id": `${origin}/#app`,
+      name: brand.host,
+      applicationCategory: "DeveloperApplication",
+      operatingSystem: "Any browser",
+      url: origin,
+      description: brand.description,
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      isAccessibleForFree: true,
+      author: { "@id": person["@id"] },
+      publisher: { "@id": person["@id"] },
+      isPartOf: { "@id": `${origin}/#website` },
+      dateModified: changed("index.html"),
+      featureList: [
+        "Opens files of several hundred megabytes",
+        "Collapsible tree with virtual scrolling",
+        "Search keys, values or both, with regular expressions",
+        "JSON, NDJSON, YAML and XML",
+        "Runs entirely in the browser; no upload",
+      ],
+    },
   ],
 });
 
